@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Voice Task Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Sans:wght@400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#0e0e10;
+  --surface:#18181c;
+  --surface2:#202026;
+  --surface3:#2a2a32;
+  --border:rgba(255,255,255,0.07);
+  --border2:rgba(255,255,255,0.13);
+  --text:#f0eff4;
+  --text2:#9998a8;
+  --text3:#5c5b6e;
+  --accent:#7c6af7;
+  --accent2:#5b4de0;
+  --accent-glow:rgba(124,106,247,0.25);
+  --green:#22c55e;
+  --green-bg:rgba(34,197,94,0.1);
+  --red:#ef4444;
+  --red-bg:rgba(239,68,68,0.1);
+  --amber:#f59e0b;
+  --amber-bg:rgba(245,158,11,0.1);
+  --blue:#3b82f6;
+  --blue-bg:rgba(59,130,246,0.1);
+  --pink:#ec4899;
+  --pink-bg:rgba(236,72,153,0.1);
+  --r:12px;
+  --r-lg:18px;
+}
+
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:4px}
+
+/* ── Layout ── */
+.layout{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+
+/* ── Sidebar ── */
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:1.5rem 1rem;display:flex;flex-direction:column;gap:0.5rem;position:sticky;top:0;height:100vh;overflow-y:auto}
+
+.brand{display:flex;align-items:center;gap:10px;padding:0 0.5rem;margin-bottom:1rem}
+.brand-icon{width:36px;height:36px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.brand-name{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--text);letter-spacing:-0.3px}
+
+.nav-label{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.1em;padding:0 0.5rem;margin-top:0.75rem;margin-bottom:0.25rem}
+
+.nav-btn{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--r);border:none;background:transparent;color:var(--text2);font-size:13px;font-family:'DM Sans',sans-serif;cursor:pointer;width:100%;text-align:left;transition:all 0.15s}
+.nav-btn:hover{background:var(--surface2);color:var(--text)}
+.nav-btn.active{background:rgba(124,106,247,0.15);color:var(--accent)}
+.nav-btn .icon{font-size:16px;width:20px;text-align:center;flex-shrink:0}
+.nav-btn .badge{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:600;padding:2px 6px;border-radius:999px;font-family:'DM Mono',monospace}
+.nav-btn .badge.amber{background:var(--amber)}
+.nav-btn .badge.accent{background:var(--accent)}
+
+.sidebar-footer{margin-top:auto;padding-top:1rem;border-top:1px solid var(--border);font-size:11px;color:var(--text3);text-align:center;font-family:'DM Mono',monospace}
+
+/* ── Main ── */
+.main{display:flex;flex-direction:column;min-height:100vh}
+
+/* ── Top bar ── */
+.topbar{padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;background:var(--bg);position:sticky;top:0;z-index:10}
+.topbar h1{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--text);flex:1;letter-spacing:-0.3px}
+.search-wrap{position:relative;flex:1;max-width:280px}
+.search-wrap input{width:100%;padding:8px 12px 8px 34px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color 0.2s}
+.search-wrap input:focus{border-color:var(--accent)}
+.search-wrap input::placeholder{color:var(--text3)}
+.search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:15px;pointer-events:none}
+
+/* ── Stats bar ── */
+.stats-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:1.25rem 1.5rem;border-bottom:1px solid var(--border)}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px}
+.stat-num{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;color:var(--text);line-height:1}
+.stat-num.red{color:var(--red)}
+.stat-num.amber{color:var(--amber)}
+.stat-num.green{color:var(--green)}
+.stat-num.accent{color:var(--accent)}
+.stat-label{font-size:11px;color:var(--text3);margin-top:4px}
+
+/* ── Content area ── */
+.content{flex:1;padding:1.5rem;display:flex;flex-direction:column;gap:1.25rem}
+
+/* ── Mic panel ── */
+.mic-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:1.5rem;display:flex;flex-direction:column;align-items:center;gap:14px}
+
+.mic-ring{position:relative;width:80px;height:80px}
+.mic-ring-pulse{position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--accent);opacity:0;animation:none}
+#mic-btn{width:80px;height:80px;border-radius:50%;border:2px solid var(--border2);background:var(--surface2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--text2);transition:all 0.2s;outline:none;position:relative;z-index:1}
+#mic-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(124,106,247,0.1)}
+#mic-btn.listening{border-color:var(--red);color:var(--red);background:var(--red-bg)}
+#mic-btn.listening + .mic-ring-pulse{opacity:1;animation:ring-pulse 1.2s ease-out infinite}
+@keyframes ring-pulse{0%{transform:scale(1);opacity:0.6}100%{transform:scale(1.4);opacity:0}}
+
+.mic-state{font-size:12px;color:var(--text3);font-family:'DM Mono',monospace;letter-spacing:0.03em}
+
+.transcript-wrap{width:100%}
+.transcript-label{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px}
+.transcript-box{width:100%;min-height:60px;padding:13px 15px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r);font-size:15px;color:var(--text);line-height:1.55;word-break:break-word;transition:border-color 0.2s;position:relative}
+.transcript-box.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+.transcript-placeholder{color:var(--text3);font-style:italic;font-size:14px}
+.transcript-interim{color:var(--text3)}
+.transcript-final{color:var(--text)}
+
+.action-row{display:flex;gap:8px;width:100%}
+#execute-btn{flex:1;padding:11px 18px;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;border-radius:var(--r);border:none;background:var(--accent);color:#fff;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:8px;letter-spacing:0.02em}
+#execute-btn:hover{background:var(--accent2);box-shadow:0 0 20px var(--accent-glow)}
+#execute-btn:disabled{background:var(--surface3);color:var(--text3);cursor:not-allowed;box-shadow:none}
+#execute-btn:active:not(:disabled){transform:scale(0.98)}
+.icon-btn{padding:11px 14px;font-size:16px;border-radius:var(--r);border:1px solid var(--border);background:var(--surface2);cursor:pointer;color:var(--text2);transition:all 0.15s}
+.icon-btn:hover{background:var(--surface3);color:var(--text)}
+
+.status-bar{font-size:12px;color:var(--text3);text-align:center;min-height:18px;font-family:'DM Mono',monospace;transition:color 0.2s}
+.status-bar.active{color:var(--blue)}
+.status-bar.error{color:var(--red)}
+.status-bar.success{color:var(--green)}
+
+/* ── Reminder toast ── */
+.toast-wrap{display:flex;flex-direction:column;gap:8px}
+.toast{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:var(--r);font-size:13px;font-weight:500;animation:slide-in 0.3s ease}
+@keyframes slide-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+.toast.reminder{background:var(--red-bg);border:1px solid rgba(239,68,68,0.25);color:var(--red)}
+.toast.success{background:var(--green-bg);border:1px solid rgba(34,197,94,0.25);color:var(--green)}
+.toast .toast-close{margin-left:auto;background:none;border:none;cursor:pointer;color:inherit;font-size:14px;opacity:0.7}
+.toast .toast-close:hover{opacity:1}
+
+/* ── Quick add ── */
+.quick-add{display:flex;gap:8px}
+.quick-add input{flex:1;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-size:14px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color 0.2s}
+.quick-add input:focus{border-color:var(--accent)}
+.quick-add input::placeholder{color:var(--text3)}
+.quick-add button{padding:10px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);color:var(--text2);cursor:pointer;font-size:13px;transition:all 0.15s;white-space:nowrap}
+.quick-add button:hover{background:var(--surface3);color:var(--text)}
+
+/* ── Tasks list ── */
+.tasks-header{display:flex;align-items:center;gap:12px}
+.tasks-header h2{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;flex:1;color:var(--text)}
+.count-pill{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace}
+.sort-select{padding:6px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text2);font-size:12px;font-family:'DM Sans',sans-serif;outline:none;cursor:pointer}
+
+#task-list{display:flex;flex-direction:column;gap:6px}
+
+.empty{text-align:center;padding:3rem 1rem;color:var(--text3)}
+.empty-icon{font-size:40px;display:block;margin-bottom:12px;opacity:0.4}
+.empty p{font-size:14px}
+.empty .tip{font-size:12px;font-family:'DM Mono',monospace;margin-top:8px;opacity:0.6}
+
+/* ── Task card ── */
+.task-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:13px 15px;display:flex;align-items:flex-start;gap:12px;transition:border-color 0.15s,opacity 0.2s;cursor:default}
+.task-card:hover{border-color:var(--border2)}
+.task-card.done{opacity:0.4}
+.task-card.overdue{border-left:3px solid var(--red)}
+.task-card.due-today{border-left:3px solid var(--amber)}
+.task-card.high{border-left:3px solid var(--pink)}
+
+.check-btn{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border2);background:transparent;cursor:pointer;flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;transition:all 0.15s}
+.check-btn:hover{border-color:var(--green);background:var(--green-bg)}
+.check-btn.checked{background:var(--green);border-color:var(--green)}
+
+.task-body{flex:1;min-width:0}
+.task-name{font-size:14px;font-weight:500;color:var(--text);margin-bottom:5px;word-break:break-word}
+.task-card.done .task-name{text-decoration:line-through;color:var(--text3)}
+.task-notes{font-size:12px;color:var(--text3);margin-bottom:5px;font-style:italic}
+.task-meta{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:500;font-family:'DM Mono',monospace}
+.badge-red{background:var(--red-bg);color:var(--red)}
+.badge-amber{background:var(--amber-bg);color:var(--amber)}
+.badge-blue{background:var(--blue-bg);color:var(--blue)}
+.badge-green{background:var(--green-bg);color:var(--green)}
+.badge-pink{background:var(--pink-bg);color:var(--pink)}
+.badge-purple{background:rgba(124,106,247,0.15);color:var(--accent)}
+
+.task-actions{display:flex;gap:4px;opacity:0;transition:opacity 0.15s;flex-shrink:0}
+.task-card:hover .task-actions{opacity:1}
+.task-action{background:none;border:none;cursor:pointer;color:var(--text3);font-size:14px;padding:4px 6px;border-radius:6px;transition:all 0.15s}
+.task-action:hover{background:var(--surface3);color:var(--text)}
+.task-action.del:hover{background:var(--red-bg);color:var(--red)}
+
+/* ── Modal ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity 0.2s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r-lg);padding:1.75rem;width:100%;max-width:460px;transform:translateY(10px);transition:transform 0.2s}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal h3{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:1.25rem;color:var(--text)}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:12px;color:var(--text3);font-weight:500;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.06em}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:10px 13px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-size:14px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color 0.2s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--accent)}
+.form-group textarea{resize:vertical;min-height:80px;line-height:1.5}
+.form-group select option{background:var(--surface2)}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:1.25rem}
+.btn{padding:9px 18px;border-radius:var(--r);border:none;font-size:13px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.15s}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent2)}
+.btn-ghost{background:var(--surface2);color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--surface3);color:var(--text)}
+
+/* ── Help panel ── */
+.help-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.help-card{background:var(--surface2);border-radius:var(--r);padding:10px 12px}
+.help-card h4{font-size:11px;color:var(--accent);font-weight:600;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:6px}
+.help-card code{display:block;font-family:'DM Mono',monospace;font-size:11px;color:var(--text2);padding:3px 0;border-bottom:1px solid var(--border);margin-bottom:3px}
+.help-card code:last-child{border:none;margin:0}
+
+/* ── Spinner ── */
+.spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,0.2);border-top-color:#fff;border-radius:50%;animation:spin 0.6s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Loading ── */
+.loading-bar{height:2px;background:var(--surface2);border-radius:1px;overflow:hidden;margin-bottom:8px}
+.loading-bar-fill{height:100%;background:var(--accent);border-radius:1px;width:0;transition:width 0.3s}
+
+@media(max-width:700px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .stats-bar{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">🎙️</div>
+      <span class="brand-name">VoiceTask</span>
+    </div>
+
+    <span class="nav-label">Views</span>
+    <button class="nav-btn active" data-filter="all" onclick="setFilter('all',this)">
+      <span class="icon">📋</span> All Tasks
+      <span class="badge accent" id="sb-all">0</span>
+    </button>
+    <button class="nav-btn" data-filter="today" onclick="setFilter('today',this)">
+      <span class="icon">📅</span> Due Today
+      <span class="badge amber" id="sb-today">0</span>
+    </button>
+    <button class="nav-btn" data-filter="overdue" onclick="setFilter('overdue',this)">
+      <span class="icon">🔴</span> Overdue
+      <span class="badge" id="sb-overdue">0</span>
+    </button>
+    <button class="nav-btn" data-filter="upcoming" onclick="setFilter('upcoming',this)">
+      <span class="icon">🗓️</span> Upcoming
+    </button>
+
+    <span class="nav-label">Priority</span>
+    <button class="nav-btn" data-filter="high" onclick="setFilter('high',this)">
+      <span class="icon">🔥</span> High Priority
+    </button>
+
+    <span class="nav-label">Status</span>
+    <button class="nav-btn" data-filter="done" onclick="setFilter('done',this)">
+      <span class="icon">✅</span> Completed
+    </button>
+
+    <span class="nav-label">Actions</span>
+    <button class="nav-btn" onclick="openAddModal()">
+      <span class="icon">➕</span> Add Task
+    </button>
+    <button class="nav-btn" onclick="clearDone()">
+      <span class="icon">🗑️</span> Clear Done
+    </button>
+    <button class="nav-btn" onclick="openHelp()">
+      <span class="icon">❓</span> Voice Help
+    </button>
+
+    <div class="sidebar-footer">
+      🟢 Connected to server<br>
+      Tasks auto-save to database
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <div class="main">
+    <!-- Top bar -->
+    <header class="topbar">
+      <h1 id="page-title">All Tasks</h1>
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" placeholder="Search tasks…" oninput="onSearch()"/>
+      </div>
+    </header>
+
+    <!-- Stats -->
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-num" id="stat-total">0</div>
+        <div class="stat-label">Total</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num green" id="stat-done">0</div>
+        <div class="stat-label">Completed</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num accent" id="stat-active">0</div>
+        <div class="stat-label">Active</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num red" id="stat-overdue">0</div>
+        <div class="stat-label">Overdue</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num amber" id="stat-today">0</div>
+        <div class="stat-label">Due Today</div>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+
+      <!-- Toasts -->
+      <div class="toast-wrap" id="toasts"></div>
+
+      <!-- Mic panel -->
+      <div class="mic-panel">
+        <div class="mic-ring">
+          <button id="mic-btn" aria-label="Tap to speak" onclick="toggleMic()">🎤</button>
+          <div class="mic-ring-pulse"></div>
+        </div>
+        <span class="mic-state" id="mic-label">tap mic to speak a command</span>
+
+        <div class="transcript-wrap">
+          <div class="transcript-label">What you said</div>
+          <div class="transcript-box" id="transcript-box">
+            <span class="transcript-placeholder" id="t-placeholder">Your words appear here…</span>
+            <span id="t-interim" class="transcript-interim" style="display:none"></span>
+            <span id="t-final" class="transcript-final" style="display:none"></span>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button id="execute-btn" disabled onclick="doExecute()">
+            ▶ Execute command
+          </button>
+          <button class="icon-btn" title="Clear" onclick="clearTranscript()">✕</button>
+          <button class="icon-btn" title="Add manually" onclick="openAddModal()">＋</button>
+        </div>
+        <div class="status-bar" id="status-bar">Say a command then press Execute</div>
+      </div>
+
+      <!-- Quick add -->
+      <div class="quick-add">
+        <input type="text" id="quick-input" placeholder='Quick add: "Buy milk tomorrow" or "Call doctor May 20 high priority"' onkeydown="if(event.key==='Enter')quickAdd()"/>
+        <button onclick="quickAdd()">+ Add</button>
+      </div>
+
+      <!-- Tasks -->
+      <div>
+        <div class="tasks-header">
+          <h2 id="list-title">All Tasks</h2>
+          <span class="count-pill" id="list-count"></span>
+          <select class="sort-select" id="sort-select" onchange="renderTasks()">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="due">Due date</option>
+            <option value="priority">Priority</option>
+            <option value="az">A → Z</option>
+          </select>
+        </div>
+        <div style="height:10px"></div>
+        <div id="task-list"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Modal -->
+<div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <h3 id="modal-title">Add Task</h3>
+    <div class="form-group">
+      <label>Task name *</label>
+      <input type="text" id="f-name" placeholder="e.g. Call the doctor"/>
+    </div>
+    <div class="form-group">
+      <label>Due date</label>
+      <input type="date" id="f-due"/>
+    </div>
+    <div class="form-group">
+      <label>Priority</label>
+      <select id="f-priority">
+        <option value="normal">Normal</option>
+        <option value="high">High</option>
+        <option value="low">Low</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Category</label>
+      <select id="f-category">
+        <option value="general">General</option>
+        <option value="work">Work</option>
+        <option value="personal">Personal</option>
+        <option value="health">Health</option>
+        <option value="shopping">Shopping</option>
+        <option value="finance">Finance</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Notes</label>
+      <textarea id="f-notes" placeholder="Optional notes…"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="modal-save-btn" onclick="saveModal()">Save Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- Help Modal -->
+<div class="modal-overlay" id="help-overlay" onclick="if(event.target===this)closeHelp()">
+  <div class="modal" style="max-width:580px">
+    <h3>🎙️ Voice command guide</h3>
+    <div class="help-grid">
+      <div class="help-card">
+        <h4>➕ Add tasks</h4>
+        <code>Add task Buy milk tomorrow</code>
+        <code>Add task Report on May 20 high priority</code>
+        <code>Create reminder Call doctor today</code>
+        <code>New task Gym session Friday</code>
+      </div>
+      <div class="help-card">
+        <h4>✅ Complete tasks</h4>
+        <code>Mark Buy milk done</code>
+        <code>Complete Call doctor</code>
+        <code>Finish Report</code>
+        <code>Buy milk is done</code>
+      </div>
+      <div class="help-card">
+        <h4>🗑️ Delete tasks</h4>
+        <code>Delete task Buy milk</code>
+        <code>Remove Call doctor</code>
+        <code>Cancel Report</code>
+      </div>
+      <div class="help-card">
+        <h4>🔍 Filter & show</h4>
+        <code>Show overdue tasks</code>
+        <code>Show today's tasks</code>
+        <code>Show done tasks</code>
+        <code>Show all tasks</code>
+      </div>
+      <div class="help-card">
+        <h4>📅 Date formats</h4>
+        <code>today / tomorrow</code>
+        <code>May 20 / 20 May</code>
+        <code>next Monday</code>
+        <code>20/05</code>
+      </div>
+      <div class="help-card">
+        <h4>🔧 Other commands</h4>
+        <code>Clear done tasks</code>
+        <code>Mark all done</code>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeHelp()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// Config — change this if your server port differs
+const API = 'http://localhost:3000/api';
+// ─────────────────────────────────────────────
+
+let currentFilter = 'all';
+let currentSearch = '';
+let currentTranscript = '';
+let editingId = null;
+let allTasks = [];
+
+// ── SSE live updates ──
+function connectSSE() {
+  const es = new EventSource(`${API}/events`);
+  es.onmessage = e => {
+    const { type, data } = JSON.parse(e.data);
+    if (['task_created','task_updated','task_deleted','tasks_cleared'].includes(type)) {
+      loadAll();
+    }
+    if (type === 'reminder') {
+      showToast(data.message, 'reminder');
+      speak(data.message);
+    }
+  };
+  es.onerror = () => setTimeout(connectSSE, 5000);
+}
+
+// ── API helpers ──
+async function apiFetch(path, opts={}) {
+  const r = await fetch(API + path, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opts
+  });
+  return r.json();
+}
+
+async function loadAll() {
+  await Promise.all([loadTasks(), loadStats()]);
+}
+
+async function loadTasks() {
+  const params = new URLSearchParams();
+  if (currentFilter === 'done') params.set('status','done');
+  else if (currentFilter === 'high') params.set('priority','high');
+  else if (['today','overdue','upcoming'].includes(currentFilter)) params.set('filter',currentFilter);
+  if (currentSearch) params.set('search',currentSearch);
+
+  const { tasks } = await apiFetch('/tasks?' + params.toString());
+  allTasks = tasks || [];
+  renderTasks();
+}
+
+async function loadStats() {
+  const { stats } = await apiFetch('/stats');
+  if (!stats) return;
+  document.getElementById('stat-total').textContent = stats.total;
+  document.getElementById('stat-done').textContent = stats.done;
+  document.getElementById('stat-active').textContent = stats.active;
+  document.getElementById('stat-overdue').textContent = stats.overdue;
+  document.getElementById('stat-today').textContent = stats.dueToday;
+  document.getElementById('sb-all').textContent = stats.active;
+  document.getElementById('sb-today').textContent = stats.dueToday;
+  document.getElementById('sb-overdue').textContent = stats.overdue;
+}
+
+// ── Render tasks ──
+function renderTasks() {
+  const list = document.getElementById('task-list');
+  const sort = document.getElementById('sort-select').value;
+  const count = document.getElementById('list-count');
+
+  let tasks = [...allTasks];
+  if (sort === 'oldest') tasks.reverse();
+  else if (sort === 'due') tasks.sort((a,b) => (a.dueDate||'9999') < (b.dueDate||'9999') ? -1 : 1);
+  else if (sort === 'priority') tasks.sort((a,b) => (a.priority==='high'?0:1)-(b.priority==='high'?0:1));
+  else if (sort === 'az') tasks.sort((a,b) => a.name.localeCompare(b.name));
+
+  count.textContent = `${tasks.length} task${tasks.length!==1?'s':''}`;
+
+  if (!tasks.length) {
+    list.innerHTML = `<div class="empty">
+      <span class="empty-icon">📭</span>
+      <p>No tasks here</p>
+      <div class="tip">Use the mic or quick-add to create one</div>
+    </div>`;
+    return;
+  }
+
+  list.innerHTML = tasks.map(t => {
+    const dl = dateLabel(t.dueDate, t.isOverdue, t.isDueToday, t.isDueTomorrow);
+    const cls = t.done ? 'done' : (t.isOverdue ? 'overdue' : (t.isDueToday ? 'due-today' : (t.priority==='high' ? 'high' : '')));
+    return `<div class="task-card ${cls}" data-id="${t._id}">
+      <button class="check-btn ${t.done?'checked':''}" onclick="toggleDone('${t._id}','${t.done}')" title="${t.done?'Mark undone':'Mark done'}">
+        ${t.done?'✓':''}
+      </button>
+      <div class="task-body">
+        <div class="task-name">${esc(t.name)}</div>
+        ${t.notes ? `<div class="task-notes">${esc(t.notes)}</div>` : ''}
+        <div class="task-meta">
+          ${dl}
+          ${t.priority==='high' ? '<span class="badge badge-pink">🔥 High</span>' : ''}
+          ${t.priority==='low' ? '<span class="badge badge-blue">Low</span>' : ''}
+          ${t.category && t.category!=='general' ? `<span class="badge badge-purple">${t.category}</span>` : ''}
+          ${t.done && t.completedAt ? `<span class="badge badge-green">✓ Done</span>` : ''}
+        </div>
+      </div>
+      <div class="task-actions">
+        <button class="task-action" onclick="openEditModal('${t._id}')" title="Edit">✏️</button>
+        <button class="task-action del" onclick="deleteTask('${t._id}','${esc(t.name)}')" title="Delete">🗑️</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function dateLabel(dueDate, isOverdue, isDueToday, isDueTomorrow) {
+  if (!dueDate) return '';
+  if (isOverdue) return `<span class="badge badge-red">⚠ Overdue: ${fmtDate(dueDate)}</span>`;
+  if (isDueToday) return `<span class="badge badge-amber">📅 Due today</span>`;
+  if (isDueTomorrow) return `<span class="badge badge-amber">📅 Tomorrow</span>`;
+  return `<span class="badge badge-blue">📅 ${fmtDate(dueDate)}</span>`;
+}
+
+function fmtDate(str) {
+  if (!str) return '';
+  const d = new Date(str + 'T00:00:00');
+  return d.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Task actions ──
+async function toggleDone(id, isDone) {
+  await apiFetch(`/tasks/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify({ done: isDone === 'true' ? false : true })
+  });
+  loadAll();
+}
+
+async function deleteTask(id, name) {
+  if (!confirm(`Delete "${name}"?`)) return;
+  const r = await apiFetch(`/tasks/${id}`, { method: 'DELETE' });
+  if (r.ok) { showToast(`Deleted "${name}"`, 'success'); loadAll(); }
+}
+
+async function clearDone() {
+  if (!confirm('Remove all completed tasks?')) return;
+  const r = await apiFetch('/tasks/bulk/done', { method: 'DELETE' });
+  if (r.ok) { showToast(`Cleared ${r.deleted} completed tasks`, 'success'); loadAll(); }
+}
+
+// ── Filter / Search ──
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const titles = { all:'All Tasks', today:"Due Today", overdue:'Overdue', upcoming:'Upcoming', done:'Completed', high:'High Priority' };
+  document.getElementById('page-title').textContent = titles[f] || 'Tasks';
+  document.getElementById('list-title').textContent = titles[f] || 'Tasks';
+  loadTasks();
+}
+
+let searchTimer;
+function onSearch() {
+  clearTimeout(searchTimer);
+  currentSearch = document.getElementById('search-input').value.trim();
+  searchTimer = setTimeout(loadTasks, 250);
+}
+
+// ── Quick add ──
+async function quickAdd() {
+  const inp = document.getElementById('quick-input');
+  const text = inp.value.trim();
+  if (!text) return;
+  const cmd = parseVoiceCommand(text);
+  if (cmd.type === 'add') {
+    await apiFetch('/tasks', { method:'POST', body: JSON.stringify({ name:cmd.name, dueDate:cmd.dueDate, priority:cmd.priority, notes:cmd.notes }) });
+    showToast(`Added "${cmd.name}"`, 'success');
+    inp.value = '';
+    loadAll();
+  } else {
+    setStatus(`Try: "Buy milk tomorrow" or "Call doctor May 20 high priority"`, 'error');
+  }
+}
+
+// ── Modal ──
+function openAddModal() {
+  editingId = null;
+  document.getElementById('modal-title').textContent = 'Add Task';
+  document.getElementById('modal-save-btn').textContent = 'Save Task';
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-due').value = '';
+  document.getElementById('f-priority').value = 'normal';
+  document.getElementById('f-category').value = 'general';
+  document.getElementById('f-notes').value = '';
+  document.getElementById('modal-overlay').classList.add('open');
+  setTimeout(() => document.getElementById('f-name').focus(), 100);
+}
+
+async function openEditModal(id) {
+  const { task } = await apiFetch(`/tasks/${id}`);
+  if (!task) return;
+  editingId = id;
+  document.getElementById('modal-title').textContent = 'Edit Task';
+  document.getElementById('modal-save-btn').textContent = 'Update Task';
+  document.getElementById('f-name').value = task.name;
+  document.getElementById('f-due').value = task.dueDate || '';
+  document.getElementById('f-priority').value = task.priority || 'normal';
+  document.getElementById('f-category').value = task.category || 'general';
+  document.getElementById('f-notes').value = task.notes || '';
+  document.getElementById('modal-overlay').classList.add('open');
+  setTimeout(() => document.getElementById('f-name').focus(), 100);
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+async function saveModal() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { document.getElementById('f-name').focus(); return; }
+  const body = {
+    name,
+    dueDate: document.getElementById('f-due').value || null,
+    priority: document.getElementById('f-priority').value,
+    category: document.getElementById('f-category').value,
+    notes: document.getElementById('f-notes').value.trim(),
+  };
+  if (editingId) {
+    await apiFetch(`/tasks/${editingId}`, { method:'PUT', body:JSON.stringify(body) });
+    showToast(`Updated "${name}"`, 'success');
+  } else {
+    await apiFetch('/tasks', { method:'POST', body:JSON.stringify(body) });
+    showToast(`Added "${name}"`, 'success');
+  }
+  closeModal(); loadAll();
+}
+
+function openHelp() { document.getElementById('help-overlay').classList.add('open'); }
+function closeHelp() { document.getElementById('help-overlay').classList.remove('open'); }
+
+// ── Toast notifications ──
+function showToast(msg, type='success') {
+  const wrap = document.getElementById('toasts');
+  const id = 'toast-' + Date.now();
+  const icon = type === 'reminder' ? '🔔' : '✅';
+  const div = document.createElement('div');
+  div.className = `toast ${type}`;
+  div.id = id;
+  div.innerHTML = `<span>${icon}</span> <span style="flex:1">${msg}</span><button class="toast-close" onclick="document.getElementById('${id}').remove()">✕</button>`;
+  wrap.appendChild(div);
+  setTimeout(() => { try { div.remove(); } catch(e){} }, 5000);
+}
+
+// ── Speech synthesis ──
+function speak(text) {
+  if (!window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 0.95; u.pitch = 1;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(u);
+}
+
+// ── Status ──
+function setStatus(msg, cls='') {
+  const s = document.getElementById('status-bar');
+  s.textContent = msg; s.className = 'status-bar ' + cls;
+}
+
+// ── Speech recognition ──
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let isListening = false;
+
+if (SpeechRecognition) {
+  recognition = new SpeechRecognition();
+  recognition.lang = 'en-US';
+  recognition.interimResults = true;
+  recognition.continuous = false;
+
+  recognition.onstart = () => {
+    isListening = true;
+    document.getElementById('mic-btn').classList.add('listening');
+    document.getElementById('mic-btn').textContent = '⏹';
+    document.getElementById('mic-label').textContent = 'listening… speak now';
+    document.getElementById('transcript-box').classList.add('active');
+    setStatus('Listening…', 'active');
+  };
+
+  recognition.onresult = e => {
+    let interim = '', final = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) final += e.results[i][0].transcript;
+      else interim += e.results[i][0].transcript;
+    }
+    showTranscript(final || interim, !final);
+    if (final) currentTranscript = final.trim();
+    else if (interim) currentTranscript = interim.trim();
+    document.getElementById('execute-btn').disabled = !currentTranscript;
+  };
+
+  recognition.onend = () => {
+    isListening = false;
+    document.getElementById('mic-btn').classList.remove('listening');
+    document.getElementById('mic-btn').textContent = '🎤';
+    document.getElementById('mic-label').textContent = currentTranscript ? 'done — review and execute' : 'tap mic to speak a command';
+    document.getElementById('transcript-box').classList.remove('active');
+    if (!currentTranscript) setStatus('No speech detected. Try again.', 'error');
+    else setStatus('Read above, then press Execute.', 'active');
+  };
+
+  recognition.onerror = e => {
+    isListening = false;
+    document.getElementById('mic-btn').classList.remove('listening');
+    document.getElementById('mic-btn').textContent = '🎤';
+    if (e.error === 'not-allowed') setStatus('Mic access denied. Allow microphone in browser settings.', 'error');
+    else setStatus('Speech error: ' + e.error, 'error');
+  };
+}
+
+function toggleMic() {
+  if (!SpeechRecognition) return setStatus('Speech not supported. Use Chrome or Edge.', 'error');
+  if (isListening) { recognition.stop(); return; }
+  currentTranscript = '';
+  document.getElementById('execute-btn').disabled = true;
+  showTranscript('', false);
+  try { recognition.start(); }
+  catch(e) { setStatus('Could not start mic. Refresh the page.', 'error'); }
+}
+
+function showTranscript(text, interim) {
+  const ph = document.getElementById('t-placeholder');
+  const fin = document.getElementById('t-final');
+  const int_ = document.getElementById('t-interim');
+  if (!text) { ph.style.display='inline'; fin.style.display='none'; int_.style.display='none'; return; }
+  ph.style.display = 'none';
+  if (interim) { int_.style.display='inline'; int_.textContent=text; fin.style.display='none'; }
+  else { fin.style.display='inline'; fin.textContent=text; int_.style.display='none'; }
+}
+
+function clearTranscript() {
+  currentTranscript = '';
+  showTranscript('', false);
+  document.getElementById('execute-btn').disabled = true;
+  setStatus('Cleared. Tap mic to speak again.');
+}
+
+// ── Command execution ──
+async function doExecute() {
+  if (!currentTranscript) return;
+  const cmd = parseVoiceCommand(currentTranscript);
+  await runCommand(cmd, currentTranscript);
+}
+
+async function runCommand(cmd, raw) {
+  if (cmd.type === 'add') {
+    const r = await apiFetch('/tasks', { method:'POST', body: JSON.stringify({ name:cmd.name, dueDate:cmd.dueDate, priority:cmd.priority }) });
+    if (r.ok) {
+      const msg = `Task "${cmd.name}" added${cmd.dueDate ? ' due ' + fmtDate(cmd.dueDate) : ''}.`;
+      setStatus(msg, 'success'); showToast(msg, 'success'); speak(msg);
+      loadAll(); clearTranscript();
+    } else setStatus('Error: ' + r.error, 'error');
+    return;
+  }
+
+  if (cmd.type === 'done') {
+    const { tasks } = await apiFetch('/tasks');
+    const match = (tasks||[]).find(t => t.name.toLowerCase().includes(cmd.search.toLowerCase()) && !t.done);
+    if (!match) return setStatus(`Task not found: "${cmd.search}"`, 'error');
+    await apiFetch(`/tasks/${match._id}`, { method:'PUT', body: JSON.stringify({ done:true }) });
+    const msg = `Marked "${match.name}" as done.`;
+    setStatus(msg, 'success'); showToast(msg, 'success'); speak(msg);
+    loadAll(); clearTranscript();
+    return;
+  }
+
+  if (cmd.type === 'delete') {
+    const { tasks } = await apiFetch('/tasks');
+    const match = (tasks||[]).find(t => t.name.toLowerCase().includes(cmd.search.toLowerCase()));
+    if (!match) return setStatus(`Task not found: "${cmd.search}"`, 'error');
+    if (!confirm(`Delete "${match.name}"?`)) return;
+    await apiFetch(`/tasks/${match._id}`, { method:'DELETE' });
+    const msg = `Deleted "${match.name}".`;
+    setStatus(msg, 'success'); showToast(msg, 'success'); speak(msg);
+    loadAll(); clearTranscript();
+    return;
+  }
+
+  if (cmd.type === 'show') {
+    const labels = { all:'All Tasks', today:"Due Today", overdue:'Overdue', done:'Completed' };
+    const btn = document.querySelector(`[data-filter="${cmd.filter}"]`);
+    setFilter(cmd.filter, btn);
+    setStatus(`Showing ${labels[cmd.filter]||cmd.filter}.`, 'success');
+    clearTranscript();
+    return;
+  }
+
+  if (cmd.type === 'clear_done') {
+    const r = await apiFetch('/tasks/bulk/done', { method:'DELETE' });
+    const msg = `Cleared ${r.deleted||0} completed tasks.`;
+    setStatus(msg, 'success'); showToast(msg, 'success'); speak(msg);
+    loadAll(); clearTranscript();
+    return;
+  }
+
+  if (cmd.type === 'error') { setStatus(cmd.msg, 'error'); return; }
+
+  setStatus(`Not understood: "${raw}". Try "Add task Buy milk tomorrow".`, 'error');
+}
+
+// ── Command parser ──
+function parseDate(str) {
+  if (!str) return null;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const lower = str.trim().toLowerCase();
+  if (lower === 'today') return today.toISOString().split('T')[0];
+  if (lower === 'tomorrow') { const d = new Date(today); d.setDate(d.getDate()+1); return d.toISOString().split('T')[0]; }
+  const days = {monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6,sunday:0};
+  for (const [name, day] of Object.entries(days)) {
+    if (lower.includes(name) || lower.includes(name.slice(0,3))) {
+      const d = new Date(today);
+      const diff = (day - d.getDay() + 7) % 7 || 7;
+      d.setDate(d.getDate() + diff);
+      return d.toISOString().split('T')[0];
+    }
+  }
+  const months = {jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+  let m;
+  if ((m = lower.match(/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* (\d{1,2})/i))) {
+    const d = new Date(today.getFullYear(), months[m[1].slice(0,3).toLowerCase()], parseInt(m[2]));
+    return d.toISOString().split('T')[0];
+  }
+  if ((m = lower.match(/(\d{1,2}) (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i))) {
+    const d = new Date(today.getFullYear(), months[m[2].slice(0,3).toLowerCase()], parseInt(m[1]));
+    return d.toISOString().split('T')[0];
+  }
+  if ((m = lower.match(/(\d{1,2})[\/-](\d{1,2})/))) {
+    return new Date(today.getFullYear(), parseInt(m[1])-1, parseInt(m[2])).toISOString().split('T')[0];
+  }
+  const parsed = new Date(str);
+  if (!isNaN(parsed)) return parsed.toISOString().split('T')[0];
+  return null;
+}
+
+function parseVoiceCommand(text) {
+  const t = text.trim();
+  const lower = t.toLowerCase();
+  let m;
+
+  // Add
+  if ((m = lower.match(/^(add|create|new|set|remind me to|remind me)\s+(task|reminder|to-?do)?\s*(.+)/))) {
+    let body = t.slice(t.toLowerCase().indexOf(m[3])).trim();
+    let dueDate = null, priority = null;
+
+    const prioMatch = body.match(/,?\s*(high|urgent|important)\s*(priority)?/i);
+    if (prioMatch) { priority = 'high'; body = body.replace(prioMatch[0], '').trim(); }
+
+    const datePatterns = [
+      /,?\s*(on|by|for|due|at)?\s*(today|tomorrow)/i,
+      /,?\s*(on|by|for|due)?\s*(next\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)/i,
+      /,?\s*(on|by|for|due)?\s*((jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d{1,2})/i,
+      /,?\s*(on|by|for|due)?\s*(\d{1,2} (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)/i,
+      /,?\s*(on|by|for|due)?\s*(\d{1,2}[\/-]\d{1,2}([\/-]\d{2,4})?)/i,
+    ];
+    for (const pat of datePatterns) {
+      const dm = body.match(pat);
+      if (dm) {
+        dueDate = parseDate(dm[2] || dm[0]);
+        body = body.replace(dm[0], '').trim();
+        break;
+      }
+    }
+
+    const name = body.replace(/^(task|reminder|to-?do)\s*/i, '').trim();
+    if (!name) return { type:'error', msg:'Please say a task name, e.g. "Add task Buy milk tomorrow".' };
+    return { type:'add', name, dueDate, priority };
+  }
+
+  // Mark done
+  if ((m = lower.match(/^(mark|complete|finish|done|tick off)\s+(.+?)(\s+as\s+(done|complete|finished))?$/i))) {
+    return { type:'done', search:m[2].trim() };
+  }
+  if ((m = lower.match(/^(.+?)\s+is\s+(done|complete|finished|completed)$/i))) {
+    return { type:'done', search:m[1].trim() };
+  }
+
+  // Delete
+  if ((m = lower.match(/^(delete|remove|cancel|erase)\s+(task\s+)?(.+)/i))) {
+    return { type:'delete', search:m[3].trim() };
+  }
+
+  // Show filters
+  if (lower.match(/show\s+(overdue|late|missed|past due)/)) return { type:'show', filter:'overdue' };
+  if (lower.match(/show\s+(today|due today)/)) return { type:'show', filter:'today' };
+  if (lower.match(/show\s+(done|completed|finished)/)) return { type:'show', filter:'done' };
+  if (lower.match(/show\s+(all|tasks|everything)|list\s+tasks/)) return { type:'show', filter:'all' };
+
+  // Clear done
+  if (lower.match(/clear\s+(done|completed)|remove\s+(done|completed)|delete\s+(done|completed)/)) {
+    return { type:'clear_done' };
+  }
+
+  return { type:'unknown' };
+}
+
+// ── Keyboard shortcuts ──
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeModal(); closeHelp(); }
+  if (e.key === ' ' && e.target === document.body) { e.preventDefault(); toggleMic(); }
+  if (e.key === 'Enter' && e.ctrlKey) doExecute();
+});
+
+// ── Init ──
+connectSSE();
+loadAll();
+setInterval(loadAll, 30000);
+</script>
+</body>
+</html>
